@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "texture_pack",
+	"version": "${version}",
+	"name": "Texture Pack Button Ultimate",
+	"description": "This mod add texture pack changer alongside with MCPatcher and RandomMob",
+	"authors": [
+		"farnfarn02",
+    "niterux"
+	],
+	"license": "CC0-1.0",
+	"icon": "farn/texturepack/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"init": [
+      "farn.texturepack.TexturePackOrnithe"
+		]
+	},
+	"mixins": [
+    {
+      "config": "farn/mixin_json/texturepack.mixins.json",
+      "plugin": "farn.texturepack.TexturePackOrnithe"
+    },
+      "farn/mixin_json/mcpatcherfabric.mixins.json",
+      "farn/mixin_json/randommob.mixin.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.14.21",
+		"minecraft": "1.0.0-alpha.1.2.1",
+		"osl-entrypoints": ">=0.4.0"
+	},
+  "breaks": {
+    "farn_some_tweak": "*"
+  },
+  "suggests": {
+    "risugami_textures": "*"
+  }
+}

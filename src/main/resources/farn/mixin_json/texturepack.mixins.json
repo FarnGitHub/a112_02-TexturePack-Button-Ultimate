@@ -1,0 +1,21 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "farn.texturepack.mixin",
+	"compatibilityLevel": "JAVA_8",
+	"mixins": [
+	],
+	"client": [
+    "MinecraftMixin",
+    "screen.PauseScreenMixin",
+    "screen.ScreenBaseMixin",
+    "screen.TitleScreenMixin",
+    "ButtonWidgetAccessor",
+    "RisugamiTexturesHandlerMixin"
+	],
+	"server": [
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

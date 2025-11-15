@@ -1,0 +1,342 @@
+package com.pclewis.mcpatcher.mod;
+
+import com.mojang.blaze3d.platform.MemoryTracker;
+import com.pclewis.mcpatcher.MCPatcherUtils;
+import farn.texturepack.TexturePackOrnithe;
+import farn.texturepack.texturepack.BaseTexturePack;
+import farn.texturepack.texturepack.DefaultTexturePack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.options.GameOptions;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.texture.*;
+
+import javax.imageio.ImageIO;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+
+public class TextureUtils {
+	public static Minecraft minecraft;
+
+	public static final int LAVA_STILL_TEXTURE_INDEX = 14 * 16 + 13;  // Block.lavaStill.blockIndexInTexture
+	public static final int LAVA_FLOWING_TEXTURE_INDEX = LAVA_STILL_TEXTURE_INDEX + 1; // Block.lavaMoving.blockIndexInTexture
+	public static final int WATER_STILL_TEXTURE_INDEX = 12 * 16 + 13; // Block.waterStill.blockIndexInTexture
+	public static final int WATER_FLOWING_TEXTURE_INDEX = WATER_STILL_TEXTURE_INDEX + 1; // Block.waterMoving.blockIndexInTexture
+	public static final int FIRE_E_W_TEXTURE_INDEX = 16 + 15; // Block.fire.blockIndexInTexture;
+	public static final int FIRE_N_S_TEXTURE_INDEX = FIRE_E_W_TEXTURE_INDEX + 16;
+
+	private static final HashMap<String, Integer> expectedColumns = new HashMap<String, Integer>();
+
+	private static final boolean useTextureCache = false;
+	private static BaseTexturePack lastTexturePack = null;
+	private static final HashMap<String, BufferedImage> cache = new HashMap<String, BufferedImage>();
+
+	static {
+		expectedColumns.put("/terrain.png", 16);
+		expectedColumns.put("/gui/items.png", 16);
+		expectedColumns.put("/custom_lava_still.png", 1);
+		expectedColumns.put("/custom_lava_flowing.png", 1);
+		expectedColumns.put("/custom_water_still.png", 1);
+		expectedColumns.put("/custom_water_flowing.png", 1);
+		expectedColumns.put("/custom_fire_n_s.png", 1);
+		expectedColumns.put("/custom_fire_e_w.png", 1);
+	}
+
+	public static boolean setTileSize() {
+		MCPatcherUtils.log("\nchanging skin to %s", getTexturePackName(getSelectedTexturePack()));
+		int size = getTileSize();
+		if (size == TileSize.int_size) {
+			MCPatcherUtils.log("tile size %d unchanged", size);
+			return false;
+		} else {
+			MCPatcherUtils.log("setting tile size to %d (was %d)", size, TileSize.int_size);
+			TileSize.setTileSize(size);
+			return true;
+		}
+	}
+
+	public static void setFontRenderer(Minecraft minecraft) {
+		MCPatcherUtils.log("setFontRenderer()");
+		reInitializeTextRenderer(minecraft.options, "/default.png", minecraft.textureManager);
+
+	}
+
+	public static void registerTextureFX(java.util.List<TextureAtlas> textureList, TextureAtlas textureFX) {
+		TextureAtlas fx = refreshTextureFX(textureFX);
+		if (fx != null) {
+			MCPatcherUtils.log("registering new TextureFX class %s", textureFX.getClass().getName());
+			textureList.add(fx);
+			fx.tick();
+		}
+	}
+
+	private static TextureAtlas refreshTextureFX(TextureAtlas textureFX) {
+		if (textureFX instanceof CompassSprite ||
+			textureFX instanceof LavaSprite ||
+			textureFX instanceof LavaSideSprite ||
+			textureFX instanceof WaterSprite ||
+			textureFX instanceof WaterSideSprite ||
+			textureFX instanceof FireSprite ||
+			textureFX instanceof CustomAnimation) {
+			return null;
+		}
+		Class<? extends TextureAtlas> textureFXClass = textureFX.getClass();
+		for (int i = 0; i < 3; i++) {
+			Constructor<? extends TextureAtlas> constructor;
+			try {
+				switch (i) {
+					case 0:
+						constructor = textureFXClass.getConstructor(Minecraft.class, Integer.TYPE);
+						return constructor.newInstance(minecraft, TileSize.int_size);
+
+					case 1:
+						constructor = textureFXClass.getConstructor(Minecraft.class);
+						return constructor.newInstance(minecraft);
+
+					case 2:
+						constructor = textureFXClass.getConstructor();
+						return constructor.newInstance();
+
+					default:
+						break;
+				}
+			} catch (NoSuchMethodException | IllegalAccessException ignored) {
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
+		}
+		if (textureFX.buffer.length != TileSize.int_numBytes) {
+			MCPatcherUtils.log("resizing %s buffer from %d to %d bytes",
+				textureFXClass.getName(), textureFX.buffer.length, TileSize.int_numBytes
+			);
+			textureFX.buffer = new byte[TileSize.int_numBytes];
+		}
+		return textureFX;
+	}
+
+	public static void refreshTextureFX(java.util.List<TextureAtlas> textureList) {
+		MCPatcherUtils.log("refreshTextureFX()");
+
+		ArrayList<TextureAtlas> savedTextureFX = new ArrayList<TextureAtlas>();
+		for (TextureAtlas t : textureList) {
+			TextureAtlas fx = refreshTextureFX(t);
+			if (fx != null) {
+				savedTextureFX.add(fx);
+			}
+		}
+		textureList.clear();
+
+		textureList.add(new CompassSprite(minecraft));
+
+		BaseTexturePack selectedTexturePack = getSelectedTexturePack();
+
+		if (hasResource("/custom_lava_still.png") && hasResource("/custom_lava_flowing.png")) {
+			textureList.add(new CustomAnimation(LAVA_STILL_TEXTURE_INDEX, 0, 1, "lava_still", -1, -1));
+			textureList.add(new CustomAnimation(LAVA_FLOWING_TEXTURE_INDEX, 0, 2, "lava_flowing", 3, 6));
+		} else {
+			textureList.add(new LavaSprite());
+			textureList.add(new LavaSideSprite());
+		}
+
+		if (hasResource("/custom_water_still.png") && hasResource("/custom_water_flowing.png")) {
+			textureList.add(new CustomAnimation(WATER_STILL_TEXTURE_INDEX, 0, 1, "water_still", -1, -1));
+			textureList.add(new CustomAnimation(WATER_FLOWING_TEXTURE_INDEX, 0, 2, "water_flowing", 0, 0));
+		} else {
+			textureList.add(new WaterSprite());
+			textureList.add(new WaterSideSprite());
+		}
+
+		if (hasResource("/custom_fire_e_w.png") && hasResource("/custom_fire_n_s.png")) {
+			textureList.add(new CustomAnimation(FIRE_N_S_TEXTURE_INDEX, 0, 1, "fire_n_s", 2, 4));
+			textureList.add(new CustomAnimation(FIRE_E_W_TEXTURE_INDEX, 0, 1, "fire_e_w", 2, 4));
+		} else {
+			textureList.add(new FireSprite(0));
+			textureList.add(new FireSprite(1));
+		}
+
+		for (TextureAtlas t : savedTextureFX) {
+			textureList.add(t);
+		}
+
+		for (TextureAtlas t : textureList) {
+			t.tick();
+		}
+
+		System.gc();
+	}
+
+	public static BaseTexturePack getSelectedTexturePack() {
+		return minecraft == null ? null :
+			TexturePackOrnithe.texturePackHandler == null ? null :
+				TexturePackOrnithe.texturePackHandler.selectedTexturePack;
+	}
+
+	public static String getTexturePackName(BaseTexturePack texturePack) {
+		return texturePack == null ? "Default" : texturePack.texturePackFileName;
+	}
+
+	public static ByteBuffer getByteBuffer(ByteBuffer buffer, byte[] data) {
+		buffer.clear();
+		final int have = buffer.capacity();
+		final int needed = data.length;
+		if (needed > have || have >= 4 * needed) {
+			MCPatcherUtils.log("resizing gl buffer from 0x%x to 0x%x", have, needed);
+			buffer = MemoryTracker.createByteBuffer(needed);
+		}
+		buffer.put(data);
+		buffer.position(0).limit(needed);
+		TileSize.int_glBufferSize = needed;
+		return buffer;
+	}
+
+	public static InputStream getResourceAsStream(BaseTexturePack texturePack, String resource) {
+		if(resource == null) return null;
+		InputStream is = null;
+		if (texturePack != null) {
+			try {
+				is = texturePack.getResourceAsStream(resource);
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
+		}
+		if (is == null) {
+			is = TextureUtils.class.getResourceAsStream(resource);
+		}
+		if (is == null && !resource.startsWith("/custom_")) {
+			is = Thread.currentThread().getContextClassLoader().getResourceAsStream(resource);
+			MCPatcherUtils.warn("falling back on thread class loader for %s: %s",
+				resource, (is == null ? "failed" : "success")
+			);
+		}
+		return is;
+	}
+
+	public static InputStream getResourceAsStream(String resource) {
+		return getResourceAsStream(getSelectedTexturePack(), resource);
+	}
+
+	public static BufferedImage getResourceAsBufferedImage(BaseTexturePack texturePack, String resource) throws IOException {
+		BufferedImage image = null;
+		boolean cached = false;
+
+		if (useTextureCache && texturePack == lastTexturePack) {
+			image = cache.get(resource);
+			if (image != null) {
+				cached = true;
+			}
+		}
+
+		if (image == null) {
+			InputStream is = getResourceAsStream(texturePack, resource);
+			if (is != null) {
+				try {
+					image = ImageIO.read(is);
+				} finally {
+					MCPatcherUtils.close(is);
+				}
+			}
+		}
+
+		if (image == null) {
+			throw new IOException(resource + " image is null");
+		}
+
+		if (useTextureCache && !cached && texturePack != lastTexturePack) {
+			MCPatcherUtils.log("clearing texture cache (%d items)", cache.size());
+			cache.clear();
+		}
+		MCPatcherUtils.log("opened %s %dx%d from %s",
+			resource, image.getWidth(), image.getHeight(), (cached ? "cache" : getTexturePackName(texturePack))
+		);
+		if (!cached) {
+			Integer i = expectedColumns.get(resource);
+			if (i != null && image.getWidth() != i * TileSize.int_size) {
+				image = resizeImage(image, i * TileSize.int_size);
+			}
+			if (useTextureCache) {
+				lastTexturePack = texturePack;
+				cache.put(resource, image);
+			}
+		}
+
+		return image;
+	}
+
+	public static BufferedImage getResourceAsBufferedImage(String resource) throws IOException {
+		return getResourceAsBufferedImage(getSelectedTexturePack(), resource);
+	}
+
+	public static int getTileSize(BaseTexturePack texturePack) {
+		int size = 0;
+		for (Map.Entry<String, Integer> entry : expectedColumns.entrySet()) {
+			InputStream is = null;
+			try {
+				is = getResourceAsStream(texturePack, entry.getKey());
+				if (is != null) {
+					BufferedImage bi = ImageIO.read(is);
+					int newSize = bi.getWidth() / entry.getValue();
+					MCPatcherUtils.log("  %s tile size is %d", entry.getKey(), newSize);
+					size = Math.max(size, newSize);
+				}
+			} catch (Exception e) {
+				e.printStackTrace();
+			} finally {
+				MCPatcherUtils.close(is);
+			}
+		}
+		return size > 0 ? size : 16;
+	}
+
+	public static int getTileSize() {
+		return getTileSize(getSelectedTexturePack());
+	}
+
+	public static boolean hasResource(BaseTexturePack texturePack, String resource) {
+		InputStream is = getResourceAsStream(texturePack, resource);
+		boolean has = (is != null);
+		MCPatcherUtils.close(is);
+		return has;
+	}
+
+	public static boolean hasResource(String s) {
+		return hasResource(getSelectedTexturePack(), s);
+	}
+
+	private static BufferedImage resizeImage(BufferedImage image, int width) {
+		int height = image.getHeight() * width / image.getWidth();
+		MCPatcherUtils.log("  resizing to %dx%d", width, height);
+		BufferedImage newImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D graphics2D = newImage.createGraphics();
+		graphics2D.drawImage(image, 0, 0, width, height, null);
+		return newImage;
+	}
+
+	public static void reInitializeTextRenderer(GameOptions options, String fontPath, TextureManager textureManager) {
+		TextRenderer newRenderer = new TextRenderer(options, fontPath, textureManager);
+		int oldTex = TextureUtils.minecraft.textRenderer.boundTexture;
+		for (Field declaredField : TextRenderer.class.getDeclaredFields()) {
+			declaredField.setAccessible(true);
+			try {
+				declaredField.set(TextureUtils.minecraft.textRenderer, declaredField.get(newRenderer));
+			} catch (IllegalAccessException e) {
+				throw new RuntimeException(e);
+			}
+		}
+		TextureUtils.minecraft.textureManager.remove(oldTex);
+	}
+
+	public static void setMinecraft(Minecraft minecraft) {
+		TextureUtils.minecraft = minecraft;
+	}
+
+	public static Minecraft getMinecraft() {
+		return minecraft;
+	}
+}
