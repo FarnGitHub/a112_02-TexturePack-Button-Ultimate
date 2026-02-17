@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class WorldMixin {
 
     //see RandomMob
-    @Inject(method="onEntityAdded", at = @At("HEAD"))
+    @Inject(method="notifyEntityAdded", at = @At("HEAD"))
     public void randommob_setSkinUrl(Entity entity, CallbackInfo info) {
         RandomMob.setRandomMobSkinURL(entity);
     }

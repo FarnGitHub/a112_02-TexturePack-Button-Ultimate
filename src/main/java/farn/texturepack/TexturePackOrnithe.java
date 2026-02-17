@@ -2,7 +2,7 @@ package farn.texturepack;
 
 import farn.texturepack.texturepack.TexturePackHandler;
 import net.minecraft.client.Minecraft;
-import net.ornithemc.osl.lifecycle.api.MinecraftEvents;
+import net.ornithemc.osl.lifecycle.api.client.MinecraftClientEvents;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -14,13 +14,7 @@ public class TexturePackOrnithe implements ModInitializer {
 
 	public static TexturePackHandler texturePackHandler;
 
-	public static Minecraft mc;
-
 	@Override
 	public void init() {
-		LOGGER.info("initializing texture pack mod!");
-		MinecraftEvents.START.register(minecraft -> {
-			mc = minecraft;
-		});
 	}
 }

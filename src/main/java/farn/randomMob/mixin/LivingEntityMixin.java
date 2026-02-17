@@ -1,28 +1,32 @@
 package farn.randomMob.mixin;
 
 import farn.randomMob.EntityRandomMobData;
-import farn.randomMob.RandomMob;
-import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(LivingEntity.class)
-public class LivingEntityMixin implements EntityRandomMobData {
+@Mixin(MobEntity.class)
+public abstract class LivingEntityMixin extends Entity implements EntityRandomMobData {
 
-    private LivingEntity randommob_self = (LivingEntity) (Object) this;
+	@Unique
+    public int randommob_id = networkId;
 
-    public int randommob_id = randommob_self.networkId;
-    public String randommob_biome = "unknown";
+	public LivingEntityMixin(World world) {
+		super(world);
+	}
 
-    //read nbt for skinID and biome that they are currently in
+	//read nbt for skinID and biome that they are currently in
 	@Inject(method = "readCustomNbt", at = @At("TAIL"))
 	public void readNbt(NbtCompound nbt, CallbackInfo ci) {
 		randommob_id = nbt.getInt("randomMobEntityID");
 		if(!nbt.contains("randomMobEntityID")) {
-			randommob_id = randommob_self.networkId;
+			randommob_id = networkId;
 		}
 	}
 

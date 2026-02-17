@@ -3,9 +3,7 @@ package farn.texturepack.texturepack;
 
 import java.io.File;
 
-import com.pclewis.mcpatcher.mod.TextureUtils;
 import farn.texturepack.TexturePackOrnithe;
-import io.github.niterux.mcpatcherfabric.hdtextures.ResizeTile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.Screen;
 
@@ -29,7 +27,7 @@ public class TexturePacksScreen extends Screen {
 		this.buttons.add(new OptionButtonWidget(5, this.width / 2 - 154, this.height - 48, "Open texture pack folder"));
 		this.buttons.add(new OptionButtonWidget(6, this.width / 2 + 4, this.height - 48, "Done"));
 		TexturePackOrnithe.texturePackHandler.updateAvaliableTexturePacks();
-		this.fileLocation = (new File(Minecraft.getRunDirectory(), "texturepacks")).getAbsolutePath();
+		this.fileLocation = (new File(Minecraft.getWorkingDirectory(), "texturepacks")).getAbsolutePath();
 		this.guiTexturePackSlot = new TexturePackSlot(this);
 		this.guiTexturePackSlot.registerScrollButtons(this.buttons, 7, 8);
 	}

@@ -7,11 +7,11 @@ public class TexturePackSave {
     private static final String FILE_NAME = "texturepack_save.txt";
 
     public static File getConfigFile() {
-        File dir = new File(Minecraft.getRunDirectory(), "texturepacks");
+        File dir = new File(Minecraft.getWorkingDirectory(), "texturepacks");
         if (!dir.exists()) {
             dir.mkdirs();
         }
-        return new File(Minecraft.getRunDirectory(), FILE_NAME);
+        return new File(Minecraft.getWorkingDirectory(), FILE_NAME);
     }
 
     public static void saveSelectedPack(String packName) {

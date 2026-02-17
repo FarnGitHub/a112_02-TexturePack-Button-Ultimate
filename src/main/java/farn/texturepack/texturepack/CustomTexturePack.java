@@ -77,7 +77,7 @@ public class CustomTexturePack extends BaseTexturePack {
 
 	public void texturePackRemoved(Minecraft minecraft1) {
 		if(this.texturePackThumbnail != null) {
-			minecraft1.textureManager.remove(this.texturePackId);
+			minecraft1.textureManager.release(this.texturePackId);
 		}
 
 		this.closeTexturePackFile();
@@ -85,7 +85,7 @@ public class CustomTexturePack extends BaseTexturePack {
 
 	public void bindThumbnailTexture(Minecraft minecraft1) {
 		if(this.texturePackThumbnail != null && this.texturePackId < 0) {
-			this.texturePackId = minecraft1.textureManager.bind(this.texturePackThumbnail);
+			this.texturePackId = minecraft1.textureManager.load(this.texturePackThumbnail);
 		}
 
 		if(this.texturePackThumbnail != null) {

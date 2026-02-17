@@ -1,14 +1,14 @@
 package com.pclewis.mcpatcher.mod;
 
 import com.pclewis.mcpatcher.MCPatcherUtils;
-import net.minecraft.client.render.texture.TextureAtlas;
+import net.minecraft.client.render.texture.DynamicTexture;
 
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.Random;
 
-public class CustomAnimation extends TextureAtlas {
+public class CustomAnimation extends DynamicTexture {
 	private int frame;
 	private int numFrames;
 	private byte[] src;
@@ -24,8 +24,8 @@ public class CustomAnimation extends TextureAtlas {
 		super(sprite);
 
 		this.sprite = sprite;
-		this.type = type;
-		this.resolution = resolution;
+		this.atlas = type;
+		this.replicate = resolution;
 		this.minScrollDelay = minScrollDelay;
 		this.maxScrollDelay = maxScrollDelay;
 		this.isScrolling = (minScrollDelay >= 0);
@@ -37,7 +37,7 @@ public class CustomAnimation extends TextureAtlas {
 		} catch (IOException ex) {
 		}
 		MCPatcherUtils.log("new CustomAnimation %s, src=%s, buffer size=0x%x, tile=%d",
-			name, (custom == null ? "terrain.png" : customSrc), buffer.length, this.buffer
+			name, (custom == null ? "terrain.png" : customSrc), pixels.length, this.pixels
 		);
 
 		if (custom == null) {
@@ -53,7 +53,7 @@ public class CustomAnimation extends TextureAtlas {
 			int tileY = (sprite / 16) * TileSize.int_size;
 			int imageBuf[] = new int[TileSize.int_numPixels];
 			tiles.getRGB(tileX, tileY, TileSize.int_size, TileSize.int_size, imageBuf, 0, TileSize.int_size);
-			ARGBtoRGBA(imageBuf, buffer);
+			ARGBtoRGBA(imageBuf, pixels);
 			if (isScrolling) {
 				temp = new byte[TileSize.int_size * 4];
 			}
@@ -82,15 +82,15 @@ public class CustomAnimation extends TextureAtlas {
 			if (++frame >= numFrames) {
 				frame = 0;
 			}
-			System.arraycopy(src, (frame * (TileSize.int_size * TileSize.int_size * 4)), buffer, 0, TileSize.int_size * TileSize.int_size * 4);
+			System.arraycopy(src, (frame * (TileSize.int_size * TileSize.int_size * 4)), pixels, 0, TileSize.int_size * TileSize.int_size * 4);
 		} else if (isScrolling) {
 			if (maxScrollDelay <= 0 || --this.timer <= 0) {
 				if (maxScrollDelay > 0) {
 					timer = rand.nextInt(maxScrollDelay - minScrollDelay + 1) + minScrollDelay;
 				}
-				System.arraycopy(buffer, (TileSize.int_size - 1) * TileSize.int_size * 4, temp, 0, TileSize.int_size * 4);
-				System.arraycopy(buffer, 0, buffer, TileSize.int_size * 4, TileSize.int_size * (TileSize.int_size - 1) * 4);
-				System.arraycopy(temp, 0, buffer, 0, TileSize.int_size * 4);
+				System.arraycopy(pixels, (TileSize.int_size - 1) * TileSize.int_size * 4, temp, 0, TileSize.int_size * 4);
+				System.arraycopy(pixels, 0, pixels, TileSize.int_size * 4, TileSize.int_size * (TileSize.int_size - 1) * 4);
+				System.arraycopy(temp, 0, pixels, 0, TileSize.int_size * 4);
 			}
 		}
 	}

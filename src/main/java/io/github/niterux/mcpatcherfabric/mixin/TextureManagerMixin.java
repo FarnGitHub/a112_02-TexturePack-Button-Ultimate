@@ -6,11 +6,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import com.mojang.blaze3d.platform.MemoryTracker;
 import com.pclewis.mcpatcher.mod.TextureUtils;
 import com.pclewis.mcpatcher.mod.TileSize;
 import io.github.niterux.mcpatcherfabric.hdtextures.ResizeTile;
-import net.minecraft.client.render.texture.TextureAtlas;
+import net.minecraft.client.render.platform.MemoryTracker;
+import net.minecraft.client.render.texture.DynamicTexture;
 import net.minecraft.client.render.texture.TextureManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,24 +26,24 @@ import java.util.List;
 @Mixin(TextureManager.class)
 public abstract class TextureManagerMixin implements ResizeTile {
 	@Shadow
-	private ByteBuffer buffer = MemoryTracker.createByteBuffer(TileSize.int_glBufferSize);
+	private ByteBuffer imageBuffer = MemoryTracker.createByteBuffer(TileSize.int_glBufferSize);
 
 	@Shadow
 	public abstract void reload();
 
 	@Shadow
-	private List sprites;
+	private List dynamicTextures;
 
 	@Override
 	public void mcpatcherfabric$setTileSize() {
-		this.buffer = MemoryTracker.createByteBuffer(TileSize.int_glBufferSize);
+		this.imageBuffer = MemoryTracker.createByteBuffer(TileSize.int_glBufferSize);
 		this.reload();
-		TextureUtils.refreshTextureFX(this.sprites);
+		TextureUtils.refreshTextureFX(this.dynamicTextures);
 	}
 
 	@Inject(method = "<init>", at = @At(value = "TAIL"))
 	private void fieldFix(CallbackInfo info) {
-		this.buffer = MemoryTracker.createByteBuffer(TileSize.int_glBufferSize);
+		this.imageBuffer = MemoryTracker.createByteBuffer(TileSize.int_glBufferSize);
 	}
 
 	@ModifyArg(method = "load(Ljava/lang/String;)I", at = @At(value = "INVOKE", target = "Ljava/lang/Class;getResourceAsStream(Ljava/lang/String;)Ljava/io/InputStream;"), index = 0)
@@ -70,27 +70,27 @@ public abstract class TextureManagerMixin implements ResizeTile {
 	}
 
 	@Inject(method = "tick()V", at = @At(value = "INVOKE", target = "java/nio/ByteBuffer.clear ()Ljava/nio/Buffer;", shift = At.Shift.AFTER, ordinal = 0))
-	private void resizeTextureBufferTick(CallbackInfo ci, @Local(ordinal = 0) TextureAtlas textureAtlas) {
-		if (this.buffer.capacity() != textureAtlas.buffer.length)
-			this.buffer = MemoryTracker.createByteBuffer(textureAtlas.buffer.length);
+	private void resizeTextureBufferTick(CallbackInfo ci, @Local(ordinal = 0) DynamicTexture textureAtlas) {
+		if (this.imageBuffer.capacity() != textureAtlas.pixels.length)
+			this.imageBuffer = MemoryTracker.createByteBuffer(textureAtlas.pixels.length);
 	}
 
-	@Inject(method = "bind(Ljava/awt/image/BufferedImage;I)V",
+	@Inject(method = "load(Ljava/awt/image/BufferedImage;I)V",
 		at = @At("HEAD"))
 	private void mcpatcherResizeBuffer(BufferedImage image, int texture, CallbackInfo ci) {
-		if (this.buffer.capacity() < TileSize.int_glBufferSize) {
-			this.buffer = MemoryTracker.createByteBuffer(TileSize.int_glBufferSize);
+		if (this.imageBuffer.capacity() < TileSize.int_glBufferSize) {
+			this.imageBuffer = MemoryTracker.createByteBuffer(TileSize.int_glBufferSize);
 		}
 	}
 
-	@WrapOperation(method = "addSprite(Lnet/minecraft/client/render/texture/TextureAtlas;)V", at = @At(value = "INVOKE", target = "Ljava/util/List;add(Ljava/lang/Object;)Z"))
+	@WrapOperation(method = "addDynamicTexture", at = @At(value = "INVOKE", target = "Ljava/util/List;add(Ljava/lang/Object;)Z"))
 	private boolean mcpatcherRegisterSprite(List instance, Object sprite, Operation<Boolean> original) {
-		TextureUtils.registerTextureFX(instance, (TextureAtlas) sprite);
+		TextureUtils.registerTextureFX(instance, (DynamicTexture) sprite);
 		return true;
 	}
 
-	@WrapOperation(method = "addSprite(Lnet/minecraft/client/render/texture/TextureAtlas;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/texture/TextureAtlas;tick()V"))
-	private void mcpatcherRemoveSpriteTick(TextureAtlas instance, Operation<Void> original) {
+	@WrapOperation(method = "addDynamicTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/texture/DynamicTexture;tick()V"))
+	private void mcpatcherRemoveSpriteTick(DynamicTexture instance, Operation<Void> original) {
 	}
 
 	@ModifyExpressionValue(method = "tick()V", at = {@At(value = "CONSTANT", args = "intValue=16", ordinal = 1), @At(value = "CONSTANT", args = "intValue=16", ordinal = 2), @At(value = "CONSTANT", args = "intValue=16", ordinal = 4), @At(value = "CONSTANT", args = "intValue=16", ordinal = 5), @At(value = "CONSTANT", args = "intValue=16", ordinal = 6), @At(value = "CONSTANT", args = "intValue=16", ordinal = 7), @At(value = "CONSTANT", args = "intValue=16", ordinal = 12), @At(value = "CONSTANT", args = "intValue=16", ordinal = 13)})

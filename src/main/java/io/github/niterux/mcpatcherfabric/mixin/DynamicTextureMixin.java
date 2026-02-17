@@ -1,13 +1,13 @@
 package io.github.niterux.mcpatcherfabric.mixin;
 
 import com.pclewis.mcpatcher.mod.TileSize;
-import net.minecraft.client.render.texture.TextureAtlas;
+import net.minecraft.client.render.texture.DynamicTexture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(TextureAtlas.class)
-public class TextureAtlasMixin {
+@Mixin(DynamicTexture.class)
+public class DynamicTextureMixin {
 	@SuppressWarnings("unused")
 	@Shadow
-	public byte[] buffer = new byte[TileSize.int_numBytes];
+	public byte[] pixels = new byte[TileSize.int_numBytes];
 }

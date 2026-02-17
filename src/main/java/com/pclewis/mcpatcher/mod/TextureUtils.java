@@ -1,13 +1,12 @@
 package com.pclewis.mcpatcher.mod;
 
-import com.mojang.blaze3d.platform.MemoryTracker;
 import com.pclewis.mcpatcher.MCPatcherUtils;
 import farn.texturepack.TexturePackOrnithe;
 import farn.texturepack.texturepack.BaseTexturePack;
-import farn.texturepack.texturepack.DefaultTexturePack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.options.GameOptions;
 import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.platform.MemoryTracker;
 import net.minecraft.client.render.texture.*;
 
 import javax.imageio.ImageIO;
@@ -68,8 +67,8 @@ public class TextureUtils {
 
 	}
 
-	public static void registerTextureFX(java.util.List<TextureAtlas> textureList, TextureAtlas textureFX) {
-		TextureAtlas fx = refreshTextureFX(textureFX);
+	public static void registerTextureFX(java.util.List<DynamicTexture> textureList, DynamicTexture textureFX) {
+		DynamicTexture fx = refreshTextureFX(textureFX);
 		if (fx != null) {
 			MCPatcherUtils.log("registering new TextureFX class %s", textureFX.getClass().getName());
 			textureList.add(fx);
@@ -77,7 +76,7 @@ public class TextureUtils {
 		}
 	}
 
-	private static TextureAtlas refreshTextureFX(TextureAtlas textureFX) {
+	private static DynamicTexture refreshTextureFX(DynamicTexture textureFX) {
 		if (textureFX instanceof CompassSprite ||
 			textureFX instanceof LavaSprite ||
 			textureFX instanceof LavaSideSprite ||
@@ -87,9 +86,9 @@ public class TextureUtils {
 			textureFX instanceof CustomAnimation) {
 			return null;
 		}
-		Class<? extends TextureAtlas> textureFXClass = textureFX.getClass();
+		Class<? extends DynamicTexture> textureFXClass = textureFX.getClass();
 		for (int i = 0; i < 3; i++) {
-			Constructor<? extends TextureAtlas> constructor;
+			Constructor<? extends DynamicTexture> constructor;
 			try {
 				switch (i) {
 					case 0:
@@ -112,21 +111,21 @@ public class TextureUtils {
 				e.printStackTrace();
 			}
 		}
-		if (textureFX.buffer.length != TileSize.int_numBytes) {
+		if (textureFX.pixels.length != TileSize.int_numBytes) {
 			MCPatcherUtils.log("resizing %s buffer from %d to %d bytes",
-				textureFXClass.getName(), textureFX.buffer.length, TileSize.int_numBytes
+				textureFXClass.getName(), textureFX.pixels.length, TileSize.int_numBytes
 			);
-			textureFX.buffer = new byte[TileSize.int_numBytes];
+			textureFX.pixels = new byte[TileSize.int_numBytes];
 		}
 		return textureFX;
 	}
 
-	public static void refreshTextureFX(java.util.List<TextureAtlas> textureList) {
+	public static void refreshTextureFX(java.util.List<DynamicTexture> textureList) {
 		MCPatcherUtils.log("refreshTextureFX()");
 
-		ArrayList<TextureAtlas> savedTextureFX = new ArrayList<TextureAtlas>();
-		for (TextureAtlas t : textureList) {
-			TextureAtlas fx = refreshTextureFX(t);
+		ArrayList<DynamicTexture> savedTextureFX = new ArrayList<DynamicTexture>();
+		for (DynamicTexture t : textureList) {
+			DynamicTexture fx = refreshTextureFX(t);
 			if (fx != null) {
 				savedTextureFX.add(fx);
 			}
@@ -161,11 +160,11 @@ public class TextureUtils {
 			textureList.add(new FireSprite(1));
 		}
 
-		for (TextureAtlas t : savedTextureFX) {
+		for (DynamicTexture t : savedTextureFX) {
 			textureList.add(t);
 		}
 
-		for (TextureAtlas t : textureList) {
+		for (DynamicTexture t : textureList) {
 			t.tick();
 		}
 
@@ -329,7 +328,7 @@ public class TextureUtils {
 				throw new RuntimeException(e);
 			}
 		}
-		TextureUtils.minecraft.textureManager.remove(oldTex);
+		TextureUtils.minecraft.textureManager.release(oldTex);
 	}
 
 	public static void setMinecraft(Minecraft minecraft) {

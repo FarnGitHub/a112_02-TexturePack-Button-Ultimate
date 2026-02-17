@@ -6,7 +6,7 @@
 	"description": "This mod add texture pack changer alongside with MCPatcher and RandomMob",
 	"authors": [
 		"farnfarn02",
-    "niterux"
+    "niterux (b1.7.3 fabric's MCPatcher port)"
 	],
 	"license": "CC0-1.0",
 	"icon": "farn/texturepack/icon.png",
@@ -25,14 +25,10 @@
       "farn/mixin_json/randommob.mixin.json"
 	],
 	"depends": {
-		"fabricloader": ">=0.14.21",
 		"minecraft": "1.0.0-alpha.1.2.1",
-		"osl-entrypoints": ">=0.4.0"
+		"osl-core": ">=0.7.0"
 	},
   "breaks": {
     "farn_some_tweak": "*"
-  },
-  "suggests": {
-    "risugami_textures": "*"
   }
 }

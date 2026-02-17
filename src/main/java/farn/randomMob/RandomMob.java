@@ -3,8 +3,9 @@ package farn.randomMob;
 import farn.texturepack.TexturePackOrnithe;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.living.LivingEntity;
-import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.mob.player.PlayerEntity;
+import net.ornithemc.osl.lifecycle.api.client.MinecraftInstance;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,14 +13,12 @@ import java.util.*;
 
 public class RandomMob {
 
-    //properties list
-    private static final Map<String, Properties> propertiesCache = new HashMap<>();
     //old texture variant list
     private static final Map<String, String[]> textureVariantsCache = new HashMap<>();
 
     //apply skin url for non player entity
     public static void setRandomMobSkinURL(Entity entity) {
-        if (entity.skin == null && entity instanceof LivingEntity && !(entity instanceof PlayerEntity)) {
+        if (entity.skin == null && entity instanceof MobEntity && !(entity instanceof PlayerEntity)) {
             if (getMinecraft().world.isMultiplayer) {
                 entity.skin = "" + entity.networkId;
             } else {
@@ -31,7 +30,6 @@ public class RandomMob {
 
     //clear cache when changing texturepack
     public static void clearRandomMobTextureCache() {
-        propertiesCache.clear();
         textureVariantsCache.clear();
     }
 
@@ -83,7 +81,7 @@ public class RandomMob {
     }
 
     public static Minecraft getMinecraft() {
-        return TexturePackOrnithe.mc;
+        return MinecraftInstance.get();
     }
 
     public static int getTextureId(String tex) {

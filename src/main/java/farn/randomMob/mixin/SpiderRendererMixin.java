@@ -1,33 +1,27 @@
 package farn.randomMob.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import farn.randomMob.mixin.accessor.EntityRendererAccessor;
 import net.minecraft.client.render.entity.SpiderRenderer;
-import net.minecraft.entity.living.mob.hostile.SpiderEntity;
+import net.minecraft.entity.mob.monster.SpiderEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SpiderRenderer.class)
 public class SpiderRendererMixin {
 
-    SpiderEntity randommob_spider;
-
     //apply skin system to spider eyes
-    @Redirect(
-            method = "bindTexture(Lnet/minecraft/entity/living/mob/hostile/SpiderEntity;I)Z",
+    @WrapOperation(
+            method = "bindTexture(Lnet/minecraft/entity/mob/monster/SpiderEntity;I)Z",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/render/entity/SpiderRenderer;bindTexture(Ljava/lang/String;)V"
             )
     )
-    public void randommob_useSkinUrl(SpiderRenderer render, String original) {
-        ((EntityRendererAccessor) render).randommob_loadHttpsTexture(randommob_spider.skin, original);
+    public void randommob_useSkinUrl(SpiderRenderer render, String backup, Operation<Void> original, @Local(type= SpiderEntity.class, argsOnly = true) SpiderEntity spider) {
+        ((EntityRendererAccessor) render).randommob_loadHttpsTexture(spider.skin, backup);
     }
 
-    @Inject(method = "bindTexture(Lnet/minecraft/entity/living/mob/hostile/SpiderEntity;I)Z", at = @At("HEAD"))
-    public void randommob_capturedSpiderInstance(SpiderEntity spiderEntity, int i, CallbackInfoReturnable<Boolean> cir) {
-        randommob_spider = spiderEntity;
-    }
 }

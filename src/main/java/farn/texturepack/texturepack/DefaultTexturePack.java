@@ -27,14 +27,14 @@ public class DefaultTexturePack extends BaseTexturePack {
 
 	public void texturePackRemoved(Minecraft minecraft1) {
 		if(this.texturePackThumbnail != null) {
-			minecraft1.textureManager.remove(this.texturePackName);
+			minecraft1.textureManager.release(this.texturePackName);
 		}
 
 	}
 
 	public void bindThumbnailTexture(Minecraft minecraft1) {
 		if(this.texturePackThumbnail != null && this.texturePackName < 0) {
-			this.texturePackName = minecraft1.textureManager.bind(this.texturePackThumbnail);
+			this.texturePackName = minecraft1.textureManager.load(this.texturePackThumbnail);
 		}
 
 		if(this.texturePackThumbnail != null) {

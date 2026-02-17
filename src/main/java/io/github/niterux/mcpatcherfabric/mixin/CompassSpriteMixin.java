@@ -17,7 +17,7 @@ import java.net.URL;
 @Mixin(CompassSprite.class)
 public class CompassSpriteMixin {
 	@Shadow
-	private int[] image = new int[TileSize.int_numPixels];
+	private int[] compass = new int[TileSize.int_numPixels];
 
 	@Redirect(method = "<init>(Lnet/minecraft/client/Minecraft;)V",
 		at = @At(value = "INVOKE", target = "Ljavax/imageio/ImageIO;read(Ljava/net/URL;)Ljava/awt/image/BufferedImage;"))
